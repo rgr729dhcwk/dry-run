@@ -3,7 +3,7 @@ import fs from 'fs';
 const src = 'https://www.breckenridge.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx';
 const r = await fetch(src, { signal: AbortSignal.timeout(60000) }); if (!r.ok) throw new Error('resort page answered ' + r.status);
 console.log('cors', r.headers.get('access-control-allow-origin'), 'cache', r.headers.get('cache-control'), r.headers.get('age'));
-const h = await r.text(), i = h.indexOf('FR.TerrainStatusFeed ='); if (i < 0) throw new Error('no feed on the page');
+const h = await r.text(), i = h.indexOf('FR.TerrainStatusFeed ='); if (i < 0) { console.log('page', r.status, r.url, h.length, (h.match(/<title>[^<]*/) || [''])[0], h.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 400), (h.match(/.{0,60}TerrainStatus.{0,120}/g) || []).slice(0, 5)); throw new Error('no feed on the page'); }
 let a = h.indexOf('{', i), d = 0, q = false, e = a; for (; e < h.length; e++) { const c = h[e]; if (q) { if (c === '\\') e++; else if (c === '"') q = false; } else if (c === '"') q = true; else if (c === '{') d++; else if (c === '}' && !--d) break; }
 const F = JSON.parse(h.slice(a, e + 1)), at = new Date(+F.Date.match(/\d+/)[0]), S = { src, when: '', at: at.toISOString(), lifts: {}, trails: {}, waits: {}, hold: [] };
 S.when = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Denver', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(at).replace(' AM', ' am').replace(' PM', ' pm').replace('\u202fAM', ' am').replace('\u202fPM', ' pm');
