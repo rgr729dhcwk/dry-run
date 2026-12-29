@@ -1,0 +1,15 @@
+name: Run status
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/**']
+permissions:
+  contents: write
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - run: |
+          curl -sS -L --max-time 60 -o page.html -w '%{http_code} %{size_download}\n' https://www.breckenridge.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx || true
+          head -c 600 page.html; echo; grep -oE '.{0,80}(TerrainStatusFeed|GroomingAreas|"Lifts"|/api/[A-Za-z/]+).{0,500}' page.html | head -c 6000 || true
