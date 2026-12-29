@@ -1,15 +1,24 @@
 name: Run status
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '3-59/10 13-23 * 11,12,1-5 *' # every 10 minutes, about 6 am to 5 pm in Colorado, in season
   push:
     paths: ['.github/**']
 permissions:
   contents: write
+concurrency: status
 jobs:
   status:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 5
     steps:
-      - run: |
-          curl -sS -L --max-time 60 -o page.html -w '%{http_code} %{size_download}\n' https://www.breckenridge.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx || true
-          head -c 600 page.html; echo; grep -oE '.{0,80}(TerrainStatusFeed|GroomingAreas|"Lifts"|/api/[A-Za-z/]+).{0,500}' page.html | head -c 6000 || true
+      - uses: actions/checkout@v4
+      - run: node .github/status.mjs
+      - name: Save to the status branch
+        env:
+          T: ${{ github.token }}
+        run: |
+          mkdir /tmp/s && cp status.json /tmp/s/ && cd /tmp/s && git init -qb status && git add status.json
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "Run status"
+          git push -qf "https://x-access-token:$T@github.com/${{ github.repository }}.git" status
